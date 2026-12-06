@@ -11,12 +11,15 @@ const GalleryManager = ({ items, onDataChange }) => {
   })
   const [imageFile, setImageFile] = useState(null)
   const [previewImage, setPreviewImage] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [formError, setFormError] = useState('')
 
   const handleAddNew = () => {
     setEditingItem(null)
     setFormData({ title: '', description: '', image: '' })
     setImageFile(null)
     setPreviewImage('')
+    setFormError('')
     setIsModalOpen(true)
   }
 
@@ -29,13 +32,17 @@ const GalleryManager = ({ items, onDataChange }) => {
     })
     setPreviewImage(item.image)
     setImageFile(null)
+    setFormError('')
     setIsModalOpen(true)
   }
 
-  const handleDelete = (id) => {
-    if (window.confirm('Are you sure you want to delete this item?')) {
-      deleteGalleryItem(id)
-      onDataChange()
+  const handleDelete = async (id) => {
+    if (!window.confirm('Are you sure you want to delete this item?')) return
+    try {
+      await deleteGalleryItem(id)
+      await onDataChange()
+    } catch (error) {
+      alert(`Could not delete the item: ${error.message}`)
     }
   }
 
@@ -51,14 +58,21 @@ const GalleryManager = ({ items, onDataChange }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    
+    setFormError('')
+
     let imageUrl = formData.image
-    
+    if (!imageFile && !imageUrl) {
+      setFormError('Please choose an image.')
+      return
+    }
+    setSaving(true)
+
     if (imageFile) {
       try {
         imageUrl = await handleImageUpload(imageFile)
       } catch (error) {
-        alert('Error uploading image')
+        setFormError(error.message)
+        setSaving(false)
         return
       }
     }
@@ -69,14 +83,19 @@ const GalleryManager = ({ items, onDataChange }) => {
       image: imageUrl
     }
 
-    if (editingItem) {
-      updateGalleryItem(editingItem.id, itemData)
-    } else {
-      addGalleryItem(itemData)
+    try {
+      if (editingItem) {
+        await updateGalleryItem(editingItem.id, itemData)
+      } else {
+        await addGalleryItem(itemData)
+      }
+      setIsModalOpen(false)
+      await onDataChange()
+    } catch (error) {
+      setFormError(error.message)
+    } finally {
+      setSaving(false)
     }
-
-    setIsModalOpen(false)
-    onDataChange()
   }
 
   const handleChange = (e) => {
@@ -142,6 +161,11 @@ const GalleryManager = ({ items, onDataChange }) => {
               </h3>
               
               <form onSubmit={handleSubmit} className="space-y-4">
+                {formError && (
+                  <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
+                    {formError}
+                  </div>
+                )}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
                     Title
@@ -194,12 +218,14 @@ const GalleryManager = ({ items, onDataChange }) => {
                 <div className="flex space-x-3 pt-4">
                   <button
                     type="submit"
-                    className="flex-1 bg-green-600 hover:bg-green-700 text-white py-2 px-4 rounded-md font-medium transition-colors duration-300"
+                    disabled={saving}
+                    className="flex-1 bg-green-600 hover:bg-green-700 disabled:opacity-60 text-white py-2 px-4 rounded-md font-medium transition-colors duration-300"
                   >
-                    {editingItem ? 'Update' : 'Add'}
+                    {saving ? 'Saving...' : editingItem ? 'Update' : 'Add'}
                   </button>
                   <button
                     type="button"
+                    disabled={saving}
                     onClick={() => setIsModalOpen(false)}
                     className="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 py-2 px-4 rounded-md font-medium transition-colors duration-300"
                   >

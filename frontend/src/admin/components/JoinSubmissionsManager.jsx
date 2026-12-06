@@ -11,15 +11,23 @@ const JoinSubmissionsManager = ({ submissions, onDataChange }) => {
     setIsModalOpen(true)
   }
 
-  const handleStatusChange = (id, status) => {
-    updateJoinSubmissionStatus(id, status)
-    onDataChange()
+  const handleStatusChange = async (id, status) => {
+    try {
+      await updateJoinSubmissionStatus(id, status)
+      setSelectedSubmission((current) => (current && current.id === id ? { ...current, status } : current))
+      await onDataChange()
+    } catch (error) {
+      alert(`Could not update the status: ${error.message}`)
+    }
   }
 
-  const handleDelete = (id) => {
-    if (window.confirm('Are you sure you want to delete this submission?')) {
-      deleteJoinSubmission(id)
-      onDataChange()
+  const handleDelete = async (id) => {
+    if (!window.confirm('Are you sure you want to delete this submission?')) return
+    try {
+      await deleteJoinSubmission(id)
+      await onDataChange()
+    } catch (error) {
+      alert(`Could not delete the submission: ${error.message}`)
     }
   }
 

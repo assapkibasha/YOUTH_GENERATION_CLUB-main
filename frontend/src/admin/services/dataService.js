@@ -1,192 +1,67 @@
-// Data Service for Admin Panel
-// Using backend API for cross-device data persistence
+// Data service for the admin panel. Every change requires the admin login token.
+import { request, setToken, clearToken, getToken } from '../../services/http'
 
-// Use environment variable for production, fallback to localhost for development
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api'
-
-// Gallery CRUD operations
-export const getGalleryItems = async () => {
+// Auth
+export const login = async (username, password) => {
+  const { token } = await request('/auth/login', { method: 'POST', body: { username, password } })
+  setToken(token)
+}
+export const logout = () => clearToken()
+export const checkSession = async () => {
+  if (!getToken()) return false
   try {
-    const response = await fetch(`${API_BASE_URL}/gallery`)
-    if (!response.ok) throw new Error('Failed to fetch gallery items')
-    return await response.json()
-  } catch (error) {
-    console.error('Error fetching gallery items:', error)
-    return []
+    await request('/auth/me', { auth: true })
+    return true
+  } catch {
+    return false
   }
 }
 
-export const addGalleryItem = async (item) => {
-  try {
-    const response = await fetch(`${API_BASE_URL}/gallery`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(item)
-    })
-    if (!response.ok) throw new Error('Failed to add gallery item')
-    return await response.json()
-  } catch (error) {
-    console.error('Error adding gallery item:', error)
-    throw error
-  }
-}
+// Gallery
+export const getGalleryItems = () => request('/gallery')
+export const addGalleryItem = (item) => request('/gallery', { method: 'POST', body: item, auth: true })
+export const updateGalleryItem = (id, updates) => request(`/gallery/${id}`, { method: 'PUT', body: updates, auth: true })
+export const deleteGalleryItem = (id) => request(`/gallery/${id}`, { method: 'DELETE', auth: true })
 
-export const updateGalleryItem = async (id, updates) => {
-  try {
-    const response = await fetch(`${API_BASE_URL}/gallery/${id}`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(updates)
-    })
-    if (!response.ok) throw new Error('Failed to update gallery item')
-    return await response.json()
-  } catch (error) {
-    console.error('Error updating gallery item:', error)
-    throw error
-  }
-}
+// Blog
+export const getBlogPosts = () => request('/blogs')
+export const addBlogPost = (post) => request('/blogs', { method: 'POST', body: post, auth: true })
+export const updateBlogPost = (id, updates) => request(`/blogs/${id}`, { method: 'PUT', body: updates, auth: true })
+export const deleteBlogPost = (id) => request(`/blogs/${id}`, { method: 'DELETE', auth: true })
 
-export const deleteGalleryItem = async (id) => {
-  try {
-    const response = await fetch(`${API_BASE_URL}/gallery/${id}`, {
-      method: 'DELETE'
-    })
-    if (!response.ok) throw new Error('Failed to delete gallery item')
-    return await response.json()
-  } catch (error) {
-    console.error('Error deleting gallery item:', error)
-    throw error
-  }
-}
+// Join submissions
+export const getJoinSubmissions = () => request('/join-submissions', { auth: true })
+export const updateJoinSubmissionStatus = (id, status) =>
+  request(`/join-submissions/${id}/status`, { method: 'PUT', body: { status }, auth: true })
+export const deleteJoinSubmission = (id) => request(`/join-submissions/${id}`, { method: 'DELETE', auth: true })
 
-// Blog CRUD operations
-export const getBlogPosts = async () => {
-  try {
-    const response = await fetch(`${API_BASE_URL}/blogs`)
-    if (!response.ok) throw new Error('Failed to fetch blog posts')
-    return await response.json()
-  } catch (error) {
-    console.error('Error fetching blog posts:', error)
-    return []
-  }
-}
-
-export const addBlogPost = async (post) => {
-  try {
-    const response = await fetch(`${API_BASE_URL}/blogs`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(post)
-    })
-    if (!response.ok) throw new Error('Failed to add blog post')
-    return await response.json()
-  } catch (error) {
-    console.error('Error adding blog post:', error)
-    throw error
-  }
-}
-
-export const updateBlogPost = async (id, updates) => {
-  try {
-    const response = await fetch(`${API_BASE_URL}/blogs/${id}`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(updates)
-    })
-    if (!response.ok) throw new Error('Failed to update blog post')
-    return await response.json()
-  } catch (error) {
-    console.error('Error updating blog post:', error)
-    throw error
-  }
-}
-
-export const deleteBlogPost = async (id) => {
-  try {
-    const response = await fetch(`${API_BASE_URL}/blogs/${id}`, {
-      method: 'DELETE'
-    })
-    if (!response.ok) throw new Error('Failed to delete blog post')
-    return await response.json()
-  } catch (error) {
-    console.error('Error deleting blog post:', error)
-    throw error
-  }
-}
-
-// Join submissions operations
-export const getJoinSubmissions = async () => {
-  try {
-    const response = await fetch(`${API_BASE_URL}/join-submissions`)
-    if (!response.ok) throw new Error('Failed to fetch join submissions')
-    return await response.json()
-  } catch (error) {
-    console.error('Error fetching join submissions:', error)
-    return []
-  }
-}
-
-export const addJoinSubmission = async (submission) => {
-  try {
-    const response = await fetch(`${API_BASE_URL}/join-submissions`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(submission)
-    })
-    if (!response.ok) throw new Error('Failed to add join submission')
-    return await response.json()
-  } catch (error) {
-    console.error('Error adding join submission:', error)
-    throw error
-  }
-}
-
-export const updateJoinSubmissionStatus = async (id, status) => {
-  try {
-    const response = await fetch(`${API_BASE_URL}/join-submissions/${id}/status`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ status })
-    })
-    if (!response.ok) throw new Error('Failed to update join submission status')
-    return await response.json()
-  } catch (error) {
-    console.error('Error updating join submission status:', error)
-    throw error
-  }
-}
-
-export const deleteJoinSubmission = async (id) => {
-  try {
-    const response = await fetch(`${API_BASE_URL}/join-submissions/${id}`, {
-      method: 'DELETE'
-    })
-    if (!response.ok) throw new Error('Failed to delete join submission')
-    return await response.json()
-  } catch (error) {
-    console.error('Error deleting join submission:', error)
-    throw error
-  }
-}
-
-// Image upload helper (converts to base64 for storage)
-export const handleImageUpload = (file) => {
+// Image upload helper: shrinks photos (max 1600px, JPEG) before sending,
+// so uploads stay small and fast. GIFs are sent as-is to keep animation.
+export const handleImageUpload = (file, { maxSize = 1600, quality = 0.82 } = {}) => {
   return new Promise((resolve, reject) => {
+    if (!file.type.startsWith('image/')) {
+      reject(new Error('Please choose an image file.'))
+      return
+    }
     const reader = new FileReader()
-    reader.onload = () => resolve(reader.result)
-    reader.onerror = reject
+    reader.onerror = () => reject(new Error('Could not read the image.'))
+    reader.onload = () => {
+      if (file.type === 'image/gif') {
+        resolve(reader.result)
+        return
+      }
+      const img = new Image()
+      img.onerror = () => reject(new Error('Could not open the image.'))
+      img.onload = () => {
+        const scale = Math.min(1, maxSize / Math.max(img.width, img.height))
+        const canvas = document.createElement('canvas')
+        canvas.width = Math.round(img.width * scale)
+        canvas.height = Math.round(img.height * scale)
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
+        resolve(canvas.toDataURL('image/jpeg', quality))
+      }
+      img.src = reader.result
+    }
     reader.readAsDataURL(file)
   })
-} 
+}

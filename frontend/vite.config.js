@@ -15,6 +15,10 @@ export default defineConfig({
   },
   server: {
     port: 3000,
-    host: true
+    host: true,
+    // In development, send /api requests to the local API server (npm run dev:api)
+    proxy: {
+      '/api': 'http://localhost:4000'
+    }
   }
 })

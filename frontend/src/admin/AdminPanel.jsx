@@ -3,10 +3,7 @@ import {
   getGalleryItems, 
   getBlogPosts, 
   getJoinSubmissions,
-  deleteGalleryItem,
-  deleteBlogPost,
-  deleteJoinSubmission,
-  updateJoinSubmissionStatus
+  logout
 } from './services/dataService'
 import GalleryManager from './components/GalleryManager'
 import BlogManager from './components/BlogManager'
@@ -18,14 +15,17 @@ const AdminPanel = ({ onLogout }) => {
   const [blogPosts, setBlogPosts] = useState([])
   const [joinSubmissions, setJoinSubmissions] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
 
   useEffect(() => {
-    loadData()
+    loadData(true)
   }, [])
 
-  const loadData = async () => {
+  // Reloads everything; only shows the full-page spinner on the first load
+  const loadData = async (initial = false) => {
     try {
-      setLoading(true)
+      if (initial) setLoading(true)
+      setLoadError('')
       const [gallery, blogs, submissions] = await Promise.all([
         getGalleryItems(),
         getBlogPosts(),
@@ -36,13 +36,14 @@ const AdminPanel = ({ onLogout }) => {
       setJoinSubmissions(submissions)
     } catch (error) {
       console.error('Error loading data:', error)
+      setLoadError(error.message)
     } finally {
       setLoading(false)
     }
   }
 
   const handleLogout = () => {
-    localStorage.removeItem('ygc_admin_logged_in')
+    logout()
     onLogout()
   }
 
@@ -107,6 +108,12 @@ const AdminPanel = ({ onLogout }) => {
 
       {/* Content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {loadError && (
+          <div className="mb-6 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded flex justify-between items-center">
+            <span>Could not load data: {loadError}</span>
+            <button onClick={() => loadData()} className="underline font-medium">Retry</button>
+          </div>
+        )}
         {activeTab === 'gallery' && (
           <GalleryManager 
             items={galleryItems} 
