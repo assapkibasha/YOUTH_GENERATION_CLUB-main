@@ -8,21 +8,23 @@ const Blog = () => {
   const [currentBlogIndex, setCurrentBlogIndex] = useState(0)
   const [blogData, setBlogData] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
 
   useEffect(() => {
-    // Load blog data from backend API
+    // Load blog data from backend API (the spinner only shows on the first load)
     const loadBlogData = async () => {
       try {
-        setLoading(true)
         const posts = await fetchBlogPosts()
-        setBlogData(posts)
+        setBlogData(Array.isArray(posts) ? posts : [])
+        setLoadError(false)
       } catch (error) {
         console.error('Error loading blog data:', error)
+        setLoadError(true)
       } finally {
         setLoading(false)
       }
     }
-    
+
     loadBlogData()
     
     // Refresh data every 30 seconds to get updates from admin
@@ -81,7 +83,11 @@ const Blog = () => {
       {/* Blog Grid */}
       <div className="px-4 sm:px-6 lg:px-8 pb-16">
         <div className="max-w-6xl mx-auto">
-          {blogData.length === 0 ? (
+          {loadError && blogData.length === 0 ? (
+            <div className="text-center py-12">
+              <p className="text-gray-400 text-lg">We couldn't load the blog right now. Please try again in a moment.</p>
+            </div>
+          ) : blogData.length === 0 ? (
             <div className="text-center py-12">
               <p className="text-gray-400 text-lg">No blog posts available yet.</p>
             </div>

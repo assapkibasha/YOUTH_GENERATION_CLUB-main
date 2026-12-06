@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { login } from './services/dataService'
 
 const Login = ({ onLogin }) => {
   const [credentials, setCredentials] = useState({
@@ -6,23 +7,19 @@ const Login = ({ onLogin }) => {
     password: ''
   })
   const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
-  // Fixed admin credentials
-  const ADMIN_CREDENTIALS = {
-    username: 'admin',
-    password: 'admin123'
-  }
-
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
-
-    if (credentials.username === ADMIN_CREDENTIALS.username && 
-        credentials.password === ADMIN_CREDENTIALS.password) {
-      localStorage.setItem('ygc_admin_logged_in', 'true')
+    setSubmitting(true)
+    try {
+      await login(credentials.username, credentials.password)
       onLogin()
-    } else {
-      setError('Invalid username or password')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSubmitting(false)
     }
   }
 
@@ -80,17 +77,12 @@ const Login = ({ onLogin }) => {
 
           <button
             type="submit"
-            className="w-full bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded-md transition-colors duration-300"
+            disabled={submitting}
+            className="w-full bg-green-600 hover:bg-green-700 disabled:opacity-60 text-white font-medium py-2 px-4 rounded-md transition-colors duration-300"
           >
-            Login
+            {submitting ? 'Logging in...' : 'Login'}
           </button>
         </form>
-
-        <div className="mt-6 text-center text-sm text-gray-500">
-          <p>Demo Credentials:</p>
-          <p>Username: admin</p>
-          <p>Password: admin123</p>
-        </div>
       </div>
     </div>
   )

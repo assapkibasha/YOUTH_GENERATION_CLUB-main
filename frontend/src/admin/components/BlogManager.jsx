@@ -15,6 +15,8 @@ const BlogManager = ({ posts, onDataChange }) => {
   })
   const [imageFile, setImageFile] = useState(null)
   const [previewImage, setPreviewImage] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [formError, setFormError] = useState('')
 
   const categories = ['Leadership', 'Technology', 'Culture', 'Environment', 'Business', 'Sports', 'Education']
 
@@ -31,6 +33,7 @@ const BlogManager = ({ posts, onDataChange }) => {
     })
     setImageFile(null)
     setPreviewImage('')
+    setFormError('')
     setIsModalOpen(true)
   }
 
@@ -47,13 +50,17 @@ const BlogManager = ({ posts, onDataChange }) => {
     })
     setPreviewImage(post.image)
     setImageFile(null)
+    setFormError('')
     setIsModalOpen(true)
   }
 
-  const handleDelete = (id) => {
-    if (window.confirm('Are you sure you want to delete this blog post?')) {
-      deleteBlogPost(id)
-      onDataChange()
+  const handleDelete = async (id) => {
+    if (!window.confirm('Are you sure you want to delete this blog post?')) return
+    try {
+      await deleteBlogPost(id)
+      await onDataChange()
+    } catch (error) {
+      alert(`Could not delete the post: ${error.message}`)
     }
   }
 
@@ -69,14 +76,21 @@ const BlogManager = ({ posts, onDataChange }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    
+    setFormError('')
+
     let imageUrl = formData.image
-    
+    if (!imageFile && !imageUrl) {
+      setFormError('Please choose a featured image.')
+      return
+    }
+    setSaving(true)
+
     if (imageFile) {
       try {
         imageUrl = await handleImageUpload(imageFile)
       } catch (error) {
-        alert('Error uploading image')
+        setFormError(error.message)
+        setSaving(false)
         return
       }
     }
@@ -91,14 +105,20 @@ const BlogManager = ({ posts, onDataChange }) => {
       readTime: formData.readTime
     }
 
-    if (editingPost) {
-      updateBlogPost(editingPost.id, postData)
-    } else {
-      addBlogPost(postData)
+    try {
+      if (editingPost) {
+        await updateBlogPost(editingPost.id, postData)
+      } else {
+        await addBlogPost(postData)
+      }
+      setIsModalOpen(false)
+      await onDataChange()
+    } catch (error) {
+      // Keep the form open so nothing that was typed is lost
+      setFormError(error.message)
+    } finally {
+      setSaving(false)
     }
-
-    setIsModalOpen(false)
-    onDataChange()
   }
 
   const handleChange = (e) => {
@@ -122,6 +142,9 @@ const BlogManager = ({ posts, onDataChange }) => {
 
       {/* Blog Posts List */}
       <div className="space-y-6">
+        {posts.length === 0 && (
+          <p className="text-gray-500 bg-white rounded-lg p-6 text-center">No blog posts yet. Click "Add New Post" to write the first one.</p>
+        )}
         {posts.map((post) => (
           <div key={post.id} className="bg-white rounded-lg shadow-md overflow-hidden">
             <div className="flex">
@@ -177,6 +200,11 @@ const BlogManager = ({ posts, onDataChange }) => {
               </h3>
               
               <form onSubmit={handleSubmit} className="space-y-4">
+                {formError && (
+                  <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
+                    {formError}
+                  </div>
+                )}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -294,12 +322,14 @@ const BlogManager = ({ posts, onDataChange }) => {
                 <div className="flex space-x-3 pt-4">
                   <button
                     type="submit"
-                    className="flex-1 bg-green-600 hover:bg-green-700 text-white py-2 px-4 rounded-md font-medium transition-colors duration-300"
+                    disabled={saving}
+                    className="flex-1 bg-green-600 hover:bg-green-700 disabled:opacity-60 text-white py-2 px-4 rounded-md font-medium transition-colors duration-300"
                   >
-                    {editingPost ? 'Update' : 'Add'}
+                    {saving ? 'Saving...' : editingPost ? 'Update' : 'Add'}
                   </button>
                   <button
                     type="button"
+                    disabled={saving}
                     onClick={() => setIsModalOpen(false)}
                     className="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 py-2 px-4 rounded-md font-medium transition-colors duration-300"
                   >
